@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#05060a" />
+<title>APEX DRIVE — Open World Car Game</title>
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- ===================== LOADING ===================== -->
+  <div id="loading" class="loading">
+    <div class="loading-logo">APEX<span>DRIVE</span></div>
+    <div class="loading-bar"><i id="loadingFill"></i></div>
+    <div class="loading-text" id="loadingText">Building the city…</div>
+  </div>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="menu" class="overlay menu hidden">
+    <div class="menu-grain"></div>
+    <header class="menu-top">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <div class="brand-name">APEX <span>DRIVE</span></div>
+          <div class="brand-sub">OPEN WORLD DRIVING EXPERIENCE</div>
+        </div>
+      </div>
+      <div class="menu-badges">
+        <span class="badge"><i class="dot live"></i> LIVE 3D</span>
+        <span class="badge">5 CARS</span>
+        <span class="badge">DAY / NIGHT</span>
+      </div>
+    </header>
+
+    <div class="menu-stage">
+      <div class="hero">
+        <div class="hero-kicker">WELCOME TO</div>
+        <h1 class="hero-title">APEX<br><span>CITY</span></h1>
+        <p class="hero-desc">Ek pura open world shehar. 5 alag-alag gaadiyan, real-time reflections,
+          drift physics, traffic aur din-raat ka cycle. Gadi chuno aur sadko par utro.</p>
+        <div class="hero-stats">
+          <div><b>1400m</b><span>OPEN WORLD</span></div>
+          <div><b>5</b><span>MACHINES</span></div>
+          <div><b>∞</b><span>FREE ROAM</span></div>
+        </div>
+      </div>
+      <div class="stage-hint"><span></span> DRAG TO ORBIT</div>
+    </div>
+
+    <div class="menu-dock">
+      <div class="dock-main">
+        <div class="picker-head">
+          <span>SELECT YOUR MACHINE</span>
+          <span id="carIndexLabel">01 / 05</span>
+        </div>
+        <div class="car-cards" id="carCards"></div>
+        <div class="car-detail">
+          <div class="car-detail-top">
+            <div>
+              <div class="car-class" id="carClass">HYPERCAR</div>
+              <h2 id="carName">VIPER GT</h2>
+            </div>
+            <div class="car-swatch" id="carSwatch"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><label>TOP SPEED <b id="statSpeed">0</b></label><div class="bar"><i id="barSpeed"></i></div></div>
+            <div class="stat"><label>ACCELERATION <b id="statAccel">0</b></label><div class="bar"><i id="barAccel"></i></div></div>
+            <div class="stat"><label>HANDLING <b id="statGrip">0</b></label><div class="bar"><i id="barGrip"></i></div></div>
+            <div class="stat"><label>DRIFT <b id="statDrift">0</b></label><div class="bar"><i id="barDrift"></i></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-side">
+        <div class="car-blurb" id="carBlurb"></div>
+        <div class="dock-setting">
+          <span class="q-label">GRAPHICS</span>
+          <div class="segmented" id="qualityBtns">
+            <button data-q="low">LOW</button>
+            <button data-q="medium">MEDIUM</button>
+            <button data-q="high" class="active">HIGH</button>
+          </div>
+        </div>
+        <div class="dock-setting">
+          <span class="q-label">TIME</span>
+          <div class="segmented" id="timeBtns">
+            <button data-t="day">DAY</button>
+            <button data-t="sunset" class="active">SUNSET</button>
+            <button data-t="night">NIGHT</button>
+          </div>
+        </div>
+        <button id="startBtn" class="start-btn">
+          <span>START DRIVING</span>
+          <i>→</i>
+        </button>
+        <div class="fineprint">WASD drive • SPACE handbrake • SHIFT nitro • C camera • T time • R reset</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-tl">
+      <div class="hud-brand">APEX<span>DRIVE</span></div>
+      <div class="hud-car">
+        <span id="hudCarName">VIPER GT</span>
+        <span class="hud-mode" id="hudTimeMode">SUNSET</span>
+      </div>
+      <div class="drift-panel" id="driftPanel">
+        <div class="drift-label">DRIFT SCORE</div>
+        <div class="drift-score" id="driftScore">0</div>
+        <div class="drift-combo"><i id="driftBar"></i></div>
+      </div>
+    </div>
+
+    <div class="hud-tr">
+      <div class="minimap-wrap">
+        <canvas id="minimap" width="200" height="200"></canvas>
+        <div class="minimap-ring"></div>
+      </div>
+      <div class="hud-actions">
+        <button id="btnTime" title="Change time of day (T)">☀</button>
+        <button id="btnCam" title="Change camera (C)">◉</button>
+        <button id="btnMute" title="Mute (M)">♪</button>
+        <button id="btnPause" title="Pause (Esc)">❚❚</button>
+      </div>
+    </div>
+
+    <div class="hud-bc">
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="hud-bl">
+      <div class="nitro-wrap">
+        <div class="nitro-label"><span>NITRO</span><span id="nitroPct">100%</span></div>
+        <div class="nitro-bar"><i id="nitroFill"></i></div>
+      </div>
+      <div class="hud-keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span>
+        <span><kbd>SPACE</kbd> drift</span>
+        <span><kbd>SHIFT</kbd> nitro</span>
+        <span><kbd>C</kbd> cam</span>
+        <span><kbd>R</kbd> reset</span>
+        <span><kbd>T</kbd> time</span>
+      </div>
+    </div>
+
+    <div class="hud-br">
+      <div class="speedo">
+        <svg viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="speedGrad" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#25f4d0" />
+              <stop offset="55%" stop-color="#ffd166" />
+              <stop offset="100%" stop-color="#ff2d6f" />
+            </linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <circle cx="110" cy="110" r="88" class="speedo-track" />
+          <circle cx="110" cy="110" r="88" class="speedo-arc" id="speedArc" transform="rotate(135 110 110)" />
+          <circle cx="110" cy="110" r="70" class="speedo-inner" />
+        </svg>
+        <div class="speedo-center">
+          <div class="speedo-value" id="speedValue">0</div>
+          <div class="speedo-unit">KM/H</div>
+          <div class="gear" id="gearValue">N</div>
+        </div>
+      </div>
+      <div class="speed-meta">
+        <span id="boostTag" class="boost-tag">NITRO READY</span>
+        <span id="odoValue">0.00 KM</span>
+      </div>
+    </div>
+
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-cluster touch-steer">
+        <button data-key="left" class="tbtn steer" aria-label="Steer left">◀</button>
+        <button data-key="right" class="tbtn steer" aria-label="Steer right">▶</button>
+        <div class="steer-wheel" id="steerWheel" aria-label="Steering wheel">
+          <div class="wheel-ring"><i class="wheel-mark"></i></div>
+          <span>STEER</span>
+        </div>
+      </div>
+      <div class="touch-cluster touch-pedals">
+        <button data-key="brake" class="tbtn pedal brake">▼<small>BRAKE</small></button>
+        <button data-key="gas" class="tbtn pedal gas">▲<small>GAS</small></button>
+      </div>
+      <div class="touch-cluster touch-extras">
+        <button data-key="nitro" class="tbtn nitro">N₂O</button>
+        <button data-key="hand" class="tbtn hand">DRIFT</button>
+        <button data-action="camera" class="tbtn small-act" aria-label="Change camera">CAM</button>
+        <button data-action="reset" class="tbtn small-act" aria-label="Respawn">RST</button>
+        <button data-action="steermode" class="tbtn small-act wheel-toggle" id="steerModeBtn">WHEEL</button>
+      </div>
+    </div>
+
+    <div id="rotateOverlay" class="rotate-overlay hidden">
+      <div class="rotate-card">
+        <div class="rotate-icon">▭</div>
+        <h2>ROTATE YOUR PHONE</h2>
+        <p>Turn your device sideways for the full landscape racing view.</p>
+        <button id="rotateContinue">PLAY IN PORTRAIT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <div id="pause" class="overlay pause hidden">
+    <div class="pause-card">
+      <div class="pause-kicker">GAME PAUSED</div>
+      <h2>APEX CITY</h2>
+      <div class="pause-stats">
+        <div><span>TOP SPEED</span><b id="pStatTop">0</b><small>KM/H</small></div>
+        <div><span>DISTANCE</span><b id="pStatDist">0.0</b><small>KM</small></div>
+        <div><span>DRIFT SCORE</span><b id="pStatDrift">0</b><small>PTS</small></div>
+      </div>
+      <div class="pause-btns">
+        <button id="resumeBtn" class="start-btn small"><span>RESUME</span><i>→</i></button>
+        <button id="restartBtn" class="ghost-btn">RESPAWN</button>
+        <button id="menuBtn" class="ghost-btn">GARAGE / MENU</button>
+      </div>
+      <div class="fineprint">Esc se resume • Settings menu me graphics change kar sakte ho</div>
+    </div>
+  </div>
+
+  <div id="webglError" class="overlay hidden">
+    <div class="pause-card">
+      <h2>WebGL Not Available</h2>
+      <p class="hero-desc">Yeh game chalane ke liye browser me hardware acceleration / WebGL 2 chahiye.
+      Chrome ya Edge ka latest version try karo.</p>
+    </div>
+  </div>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/jsm/"
+  }
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
