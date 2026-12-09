@@ -1,0 +1,10 @@
+{
+  "name": "apex-drive",
+  "version": "1.0.0",
+  "private": true,
+  "description": "APEX DRIVE — 3D open-world arcade car game (Three.js, procedural assets)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
