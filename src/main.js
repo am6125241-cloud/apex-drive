@@ -15,6 +15,7 @@ import { Effects } from './effects.js';
 import { EngineAudio } from './audio.js';
 import { Input } from './input.js';
 import { Hud } from './hud.js';
+import { applyPremiumGraphics, upgradeCarPaint } from './premiumGraphics.js';
 
 /* ============================================================
    BOOT
@@ -31,6 +32,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 let renderer, scene, camera, composer, bloomPass, ssaoPass;
 let world, effects, audio, input, hud, chase;
 let vehicle = null;
+let premium = null;
 let showcaseModel = null;
 let showcaseLight = null;
 
@@ -152,6 +154,7 @@ async function boot() {
     applyQuality(quality, false);
     /* visual only: PMREM studio fallback if the world has no envMap yet */
     setupCarEnvironment(scene, renderer);
+         premium = applyPremiumGraphics({ scene, world, renderer, camera, composer, quality });
 
     hud.setLoading(94, 'Compiling shaders…');
     await nextFrame();
@@ -217,6 +220,7 @@ function createShowcase() {
   showcaseModel.setHeadlights(false);
   showcaseModel.setBrake(false);
   scene.add(showcaseModel.root);
+     upgradeCarPaint(showcaseModel);
   if (showcaseLight) showcaseLight.visible = true;
 }
 
@@ -264,6 +268,7 @@ function startGame() {
   const model = createCarModel(cfg);
   model.setHeadlights(world.preset.headlights);
   scene.add(model.root);
+     upgradeCarPaint(model);
   vehicle = new Vehicle(model, cfg, world);
   chase = new ChaseCamera(camera, world);
   chase.snap(vehicle);
@@ -351,6 +356,7 @@ function applyTime(mode, toast = true) {
   }
   if (ssaoPass) ssaoPass.enabled = quality === 'high';
   renderer.toneMappingExposure = p.exposure;
+     if (premium) premium.applyTime(mode);
   if (vehicle) vehicle.model.setHeadlights(p.headlights);
   if (showcaseModel) showcaseModel.setHeadlights(false);
 
