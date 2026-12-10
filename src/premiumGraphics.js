@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { WORLD } from './world.js';
 
 /* ============================================================
    PREMIUM GRAPHICS — additive visual layer only.
@@ -49,6 +50,142 @@ export function upgradeCarPaint(model) {
     p.userData._premium = true;
     o.material = p;
   });
+}
+
+/* ============================================================
+   GTA-STYLE ASPHALT — fully procedural, no asset files needed.
+   Albedo + normal (real depth) + roughness (wet/dry variation).
+   ============================================================ */
+function heightToNormal(srcCtx, S, strength) {
+  const src = srcCtx.getImageData(0, 0, S, S).data;
+  const out = document.createElement('canvas'); out.width = out.height = S;
+  const o = out.getContext('2d');
+  const img = o.createImageData(S, S); const d = img.data;
+  const gv = (x, y) => { x = (x + S) % S; y = (y + S) % S; return src[((y * S + x) * 4)] / 255; };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const l = gv(x - 1, y), r = gv(x + 1, y), u = gv(x, y - 1), dn = gv(x, y + 1);
+    let nx = (l - r) * strength, ny = (u - dn) * strength, nz = 1;
+    const len = Math.hypot(nx, ny, nz) || 1; nx /= len; ny /= len; nz /= len;
+    const i = (y * S + x) * 4;
+    d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  o.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(out);
+}
+
+function makeAsphalt() {
+  const S = 1024, R = Math.random;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const ac = mk(), hc = mk(), rc = mk();
+  const a = ac.getContext('2d'), h = hc.getContext('2d'), r = rc.getContext('2d');
+
+  /* base tones: dark GTA asphalt */
+  const g = a.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#2b2d31'); g.addColorStop(1, '#232529');
+  a.fillStyle = g; a.fillRect(0, 0, S, S);
+  h.fillStyle = '#7d7d7d'; h.fillRect(0, 0, S, S);
+  r.fillStyle = '#d2d2d2'; r.fillRect(0, 0, S, S); /* ~0.82 roughness */
+
+  /* repaired asphalt patches (slightly different tone + seams) */
+  for (let i = 0; i < 8; i++) {
+    const w = 120 + R() * 320, hh = 120 + R() * 320;
+    const x = 80 + R() * (S - 240), y = 80 + R() * (S - 240);
+    const tone = R() < 0.5 ? 20 : -16;
+    a.fillStyle = `rgb(${43 + tone},${45 + tone},${49 + tone})`;
+    a.fillRect(x, y, w, hh);
+    r.fillStyle = R() < 0.5 ? '#c4c4c4' : '#dcdcdc';
+    r.fillRect(x, y, w, hh);
+    a.strokeStyle = 'rgba(10,10,12,0.7)'; a.lineWidth = 2 + R() * 2;
+    a.strokeRect(x, y, w, hh);
+    h.fillStyle = 'rgba(90,90,90,0.5)'; h.fillRect(x, y, w, hh);
+  }
+
+  /* aggregate grain: thousands of tiny stones */
+  for (let i = 0; i < 42000; i++) {
+    const x = R() * S, y = R() * S, rad = 0.5 + R() * 1.4;
+    const light = R() < 0.55;
+    const v = light ? 150 + R() * 70 : 20 + R() * 40;
+    a.fillStyle = `rgba(${v},${v},${v + 4},${0.25 + R() * 0.35})`;
+    a.beginPath(); a.arc(x, y, rad, 0, 6.283); a.fill();
+    const hv = light ? 165 + R() * 60 : 60 + R() * 30;
+    h.fillStyle = `rgba(${hv},${hv},${hv},0.5)`;
+    h.beginPath(); h.arc(x, y, rad, 0, 6.283); h.fill();
+  }
+
+  /* shiny black tar repair lines (GTA signature) */
+  for (let i = 0; i < 5; i++) {
+    let x = 60 + R() * (S - 120), y = 40 + R() * 60;
+    a.strokeStyle = 'rgba(14,14,16,0.9)'; a.lineWidth = 3 + R() * 4;
+    r.strokeStyle = '#5a5a5a'; r.lineWidth = 5 + R() * 5; /* wet shiny */
+    a.beginPath(); a.moveTo(x, y); r.beginPath(); r.moveTo(x, y);
+    const steps = 10 + (R() * 8 | 0);
+    for (let s = 0; s < steps; s++) {
+      x += (R() - 0.5) * 80; y += (S - 80) / steps;
+      a.lineTo(x, y); r.lineTo(x, y);
+    }
+    a.stroke(); r.stroke();
+  }
+
+  /* cracks: thin grooves */
+  for (let i = 0; i < 14; i++) {
+    let x = 70 + R() * (S - 140), y = 70 + R() * (S - 140);
+    a.strokeStyle = 'rgba(8,8,10,0.75)'; a.lineWidth = 1 + R();
+    h.strokeStyle = 'rgba(40,40,40,0.8)'; h.lineWidth = 1 + R();
+    a.beginPath(); a.moveTo(x, y); h.beginPath(); h.moveTo(x, y);
+    const steps = 6 + (R() * 6 | 0);
+    for (let s = 0; s < steps; s++) {
+      x += (R() - 0.5) * 60; y += (R() - 0.5) * 60;
+      a.lineTo(x, y); h.lineTo(x, y);
+    }
+    a.stroke(); h.stroke();
+  }
+
+  /* oil stains: dark wet blobs */
+  for (let i = 0; i < 6; i++) {
+    const x = 120 + R() * (S - 240), y = 120 + R() * (S - 240), rad = 24 + R() * 70;
+    const og = a.createRadialGradient(x, y, 0, x, y, rad);
+    og.addColorStop(0, 'rgba(6,6,8,0.55)'); og.addColorStop(1, 'rgba(6,6,8,0)');
+    a.fillStyle = og; a.beginPath(); a.arc(x, y, rad, 0, 6.283); a.fill();
+    const rg = r.createRadialGradient(x, y, 0, x, y, rad);
+    rg.addColorStop(0, 'rgba(70,70,70,0.8)'); rg.addColorStop(1, 'rgba(210,210,210,0)');
+    r.fillStyle = rg; r.beginPath(); r.arc(x, y, rad, 0, 6.283); r.fill();
+  }
+
+  const map = new THREE.CanvasTexture(ac);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const roughnessMap = new THREE.CanvasTexture(rc);
+  const normalMap = heightToNormal(h, S, 2.4);
+  for (const t of [map, roughnessMap, normalMap]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+  }
+  return { map, normalMap, roughnessMap };
+}
+
+function applyGTARoad(world, renderer) {
+  const m = world && world.materials ? world.materials.roadMat : null;
+  if (!m) return;
+  const tex = makeAsphalt();
+  /* reuse existing tiling so the road tiles correctly along its length */
+  let rx = WORLD.roadW / 4, ry = 365;
+  if (m.map && m.map.repeat) { rx = m.map.repeat.x || rx; ry = m.map.repeat.y || ry; }
+  for (const k of ['map', 'normalMap', 'roughnessMap']) {
+    tex[k].repeat.set(rx, ry);
+    tex[k].anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+  }
+  m.map = tex.map;
+  m.normalMap = tex.normalMap;
+  m.normalScale = new THREE.Vector2(0.75, 0.75);
+  m.roughnessMap = tex.roughnessMap;
+  m.bumpMap = null;
+  m.color.setHex(0xffffff);
+  if (m.emissive) m.emissive.setHex(0x000000);
+  m.emissiveIntensity = 0;
+  m.roughness = 1.0;      /* roughnessMap does the variation */
+  m.metalness = 0.0;
+  m.envMapIntensity = 0.6;
+  m.transparent = false; m.opacity = 1;
+  m.needsUpdate = true;
 }
 
 function makeCloudTex() {
@@ -131,15 +268,10 @@ const GodRayShader = {
 export function applyPremiumGraphics({ scene, world, renderer, camera, composer, quality }) {
   const api = { pass: null, clouds: null, _sun: null };
 
-  /* ---------- PERF: ye teen cheezein lag khatam karti hain ---------- */
-  /* 1) pixel ratio cap — retina/scaled laptop screens par sabse bada fix */
+  /* ---------- PERF ---------- */
   const pr = Math.min(window.devicePixelRatio || 1, quality === 'high' ? 1.1 : 1.0);
   renderer.setPixelRatio(pr);
-  if (composer) {
-    composer.setPixelRatio(pr);
-    composer.setSize(window.innerWidth, window.innerHeight);
-  }
-  /* 2) SSAO bahut mehenga tha — band (shadows + bloom kaafi hain) */
+  if (composer) { composer.setPixelRatio(pr); composer.setSize(window.innerWidth, window.innerHeight); }
   if (composer && composer.passes) {
     for (const p of composer.passes) {
       const n = (p && p.constructor && p.constructor.name) || '';
@@ -149,11 +281,9 @@ export function applyPremiumGraphics({ scene, world, renderer, camera, composer,
 
   sharpenAll(scene, renderer);
 
-  // find sun
   if (world && world.sun && world.sun.isDirectionalLight) api._sun = world.sun;
   if (!api._sun) scene.traverse(o => { if (!api._sun && o.isDirectionalLight) api._sun = o; });
 
-  /* 3) shadow: 4K ki jagah 2048 — crisp bhi, tez bhi */
   if (api._sun && api._sun.shadow) {
     api._sun.shadow.bias = -0.00035;
     api._sun.shadow.normalBias = 0.028;
@@ -163,22 +293,11 @@ export function applyPremiumGraphics({ scene, world, renderer, camera, composer,
     }
   }
 
-  /* ---------- ROAD: matte asphalt, shiny plastic look hataya ---------- */
-  const rm = world && world.materials ? world.materials.roadMat : null;
-  if (rm) {
-    rm.roughness = 0.82;
-    rm.metalness = 0.04;
-    rm.envMapIntensity = 0.5;
-    if (rm.color) rm.color.setHex(0xffffff);
-    if (rm.emissive) rm.emissive.setHex(0x000000);
-    rm.emissiveIntensity = 0;
-    rm.needsUpdate = true;
-  }
+  /* ---------- GTA ROAD ---------- */
+  try { applyGTARoad(world, renderer); } catch (e) { console.warn('road upgrade skipped', e); }
 
-  // clouds — count kam kiya FPS ke liye
   if (quality !== 'low') api.clouds = addClouds(scene, quality === 'high' ? 22 : 14);
 
-  // god rays / sharpen pass (high only, ab halka)
   if (composer && quality === 'high') {
     const pass = new ShaderPass(GodRayShader);
     pass.name = 'premiumPass'; api.pass = pass;
