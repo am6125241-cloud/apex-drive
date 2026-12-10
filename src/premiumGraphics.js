@@ -53,8 +53,8 @@ export function upgradeCarPaint(model) {
 }
 
 /* ============================================================
-   GTA-STYLE ASPHALT — fully procedural, no asset files needed.
-   Albedo + normal (real depth) + roughness (wet/dry variation).
+   GTA-STYLE ASPHALT — medium-dark grey, real surface depth.
+   albedo + normal (depth) + roughness (dry/polished mix).
    ============================================================ */
 function heightToNormal(srcCtx, S, strength) {
   const src = srcCtx.getImageData(0, 0, S, S).data;
@@ -79,86 +79,72 @@ function makeAsphalt() {
   const ac = mk(), hc = mk(), rc = mk();
   const a = ac.getContext('2d'), h = hc.getContext('2d'), r = rc.getContext('2d');
 
-  /* base tones: dark GTA asphalt */
+  /* base: medium-dark GTA grey (not near-black) */
   const g = a.createLinearGradient(0, 0, 0, S);
-  g.addColorStop(0, '#2b2d31'); g.addColorStop(1, '#232529');
+  g.addColorStop(0, '#3a3c40'); g.addColorStop(0.5, '#313338'); g.addColorStop(1, '#383a3e');
   a.fillStyle = g; a.fillRect(0, 0, S, S);
   h.fillStyle = '#7d7d7d'; h.fillRect(0, 0, S, S);
-  r.fillStyle = '#d2d2d2'; r.fillRect(0, 0, S, S); /* ~0.82 roughness */
+  r.fillStyle = '#cf cf cf'.replace(/ /g, ''); r.fillRect(0, 0, S, S); /* ~0.81 rough */
 
-  /* repaired asphalt patches (slightly different tone + seams) */
-  for (let i = 0; i < 8; i++) {
-    const w = 120 + R() * 320, hh = 120 + R() * 320;
-    const x = 80 + R() * (S - 240), y = 80 + R() * (S - 240);
-    const tone = R() < 0.5 ? 20 : -16;
-    a.fillStyle = `rgb(${43 + tone},${45 + tone},${49 + tone})`;
-    a.fillRect(x, y, w, hh);
-    r.fillStyle = R() < 0.5 ? '#c4c4c4' : '#dcdcdc';
-    r.fillRect(x, y, w, hh);
-    a.strokeStyle = 'rgba(10,10,12,0.7)'; a.lineWidth = 2 + R() * 2;
-    a.strokeRect(x, y, w, hh);
-    h.fillStyle = 'rgba(90,90,90,0.5)'; h.fillRect(x, y, w, hh);
+  /* two tyre paths running ALONG the road (texture V axis) */
+  for (const lx of [S * 0.3, S * 0.7]) {
+    const grd = a.createLinearGradient(lx - 70, 0, lx + 70, 0);
+    grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(0.5, 'rgba(10,10,12,0.22)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    a.fillStyle = grd; a.fillRect(lx - 70, 0, 140, S);
+    r.fillStyle = 'rgba(150,150,150,0.5)'; r.fillRect(lx - 55, 0, 110, S); /* polished = slightly shinier */
   }
 
-  /* aggregate grain: thousands of tiny stones */
-  for (let i = 0; i < 42000; i++) {
-    const x = R() * S, y = R() * S, rad = 0.5 + R() * 1.4;
-    const light = R() < 0.55;
-    const v = light ? 150 + R() * 70 : 20 + R() * 40;
-    a.fillStyle = `rgba(${v},${v},${v + 4},${0.25 + R() * 0.35})`;
+  /* large tonal patches (repaired asphalt) */
+  for (let i = 0; i < 7; i++) {
+    const w = 150 + R() * 340, hh = 150 + R() * 340;
+    const x = 70 + R() * (S - 260), y = 70 + R() * (S - 260);
+    const tone = R() < 0.5 ? 16 : -14;
+    a.fillStyle = `rgba(${55 + tone},${57 + tone},${62 + tone},0.5)`;
+    a.fillRect(x, y, w, hh);
+    a.strokeStyle = 'rgba(12,12,14,0.5)'; a.lineWidth = 2 + R() * 2;
+    a.strokeRect(x, y, w, hh);
+    h.fillStyle = 'rgba(95,95,95,0.4)'; h.fillRect(x, y, w, hh);
+  }
+
+  /* aggregate grain: tiny stones */
+  for (let i = 0; i < 34000; i++) {
+    const x = R() * S, y = R() * S, rad = 0.5 + R() * 1.3;
+    const light = R() < 0.5;
+    const v = light ? 150 + R() * 70 : 30 + R() * 40;
+    a.fillStyle = `rgba(${v},${v},${v + 3},${0.18 + R() * 0.3})`;
     a.beginPath(); a.arc(x, y, rad, 0, 6.283); a.fill();
-    const hv = light ? 165 + R() * 60 : 60 + R() * 30;
-    h.fillStyle = `rgba(${hv},${hv},${hv},0.5)`;
+    const hv = light ? 160 + R() * 55 : 65 + R() * 30;
+    h.fillStyle = `rgba(${hv},${hv},${hv},0.45)`;
     h.beginPath(); h.arc(x, y, rad, 0, 6.283); h.fill();
   }
 
-  /* shiny black tar repair lines (GTA signature) */
-  for (let i = 0; i < 5; i++) {
+  /* subtle tar repair lines */
+  for (let i = 0; i < 4; i++) {
     let x = 60 + R() * (S - 120), y = 40 + R() * 60;
-    a.strokeStyle = 'rgba(14,14,16,0.9)'; a.lineWidth = 3 + R() * 4;
-    r.strokeStyle = '#5a5a5a'; r.lineWidth = 5 + R() * 5; /* wet shiny */
+    a.strokeStyle = 'rgba(16,16,18,0.75)'; a.lineWidth = 2 + R() * 3;
+    r.strokeStyle = '#6a6a6a'; r.lineWidth = 4 + R() * 4;
     a.beginPath(); a.moveTo(x, y); r.beginPath(); r.moveTo(x, y);
-    const steps = 10 + (R() * 8 | 0);
-    for (let s = 0; s < steps; s++) {
-      x += (R() - 0.5) * 80; y += (S - 80) / steps;
-      a.lineTo(x, y); r.lineTo(x, y);
-    }
+    const steps = 10 + (R() * 6 | 0);
+    for (let s = 0; s < steps; s++) { x += (R() - 0.5) * 70; y += (S - 80) / steps; a.lineTo(x, y); r.lineTo(x, y); }
     a.stroke(); r.stroke();
   }
 
-  /* cracks: thin grooves */
-  for (let i = 0; i < 14; i++) {
+  /* cracks */
+  for (let i = 0; i < 10; i++) {
     let x = 70 + R() * (S - 140), y = 70 + R() * (S - 140);
-    a.strokeStyle = 'rgba(8,8,10,0.75)'; a.lineWidth = 1 + R();
-    h.strokeStyle = 'rgba(40,40,40,0.8)'; h.lineWidth = 1 + R();
+    a.strokeStyle = 'rgba(10,10,12,0.6)'; a.lineWidth = 1 + R();
+    h.strokeStyle = 'rgba(45,45,45,0.7)'; h.lineWidth = 1 + R();
     a.beginPath(); a.moveTo(x, y); h.beginPath(); h.moveTo(x, y);
-    const steps = 6 + (R() * 6 | 0);
-    for (let s = 0; s < steps; s++) {
-      x += (R() - 0.5) * 60; y += (R() - 0.5) * 60;
-      a.lineTo(x, y); h.lineTo(x, y);
-    }
+    const steps = 6 + (R() * 5 | 0);
+    for (let s = 0; s < steps; s++) { x += (R() - 0.5) * 55; y += (R() - 0.5) * 55; a.lineTo(x, y); h.lineTo(x, y); }
     a.stroke(); h.stroke();
-  }
-
-  /* oil stains: dark wet blobs */
-  for (let i = 0; i < 6; i++) {
-    const x = 120 + R() * (S - 240), y = 120 + R() * (S - 240), rad = 24 + R() * 70;
-    const og = a.createRadialGradient(x, y, 0, x, y, rad);
-    og.addColorStop(0, 'rgba(6,6,8,0.55)'); og.addColorStop(1, 'rgba(6,6,8,0)');
-    a.fillStyle = og; a.beginPath(); a.arc(x, y, rad, 0, 6.283); a.fill();
-    const rg = r.createRadialGradient(x, y, 0, x, y, rad);
-    rg.addColorStop(0, 'rgba(70,70,70,0.8)'); rg.addColorStop(1, 'rgba(210,210,210,0)');
-    r.fillStyle = rg; r.beginPath(); r.arc(x, y, rad, 0, 6.283); r.fill();
   }
 
   const map = new THREE.CanvasTexture(ac);
   map.colorSpace = THREE.SRGBColorSpace;
   const roughnessMap = new THREE.CanvasTexture(rc);
-  const normalMap = heightToNormal(h, S, 2.4);
-  for (const t of [map, roughnessMap, normalMap]) {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
-  }
+  const normalMap = heightToNormal(h, S, 2.0);
+  for (const t of [map, roughnessMap, normalMap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   return { map, normalMap, roughnessMap };
 }
 
@@ -166,26 +152,91 @@ function applyGTARoad(world, renderer) {
   const m = world && world.materials ? world.materials.roadMat : null;
   if (!m) return;
   const tex = makeAsphalt();
-  /* reuse existing tiling so the road tiles correctly along its length */
   let rx = WORLD.roadW / 4, ry = 365;
-  if (m.map && m.map.repeat) { rx = m.map.repeat.x || rx; ry = m.map.repeat.y || ry; }
-  for (const k of ['map', 'normalMap', 'roughnessMap']) {
-    tex[k].repeat.set(rx, ry);
-    tex[k].anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
-  }
+  if (m.map && m.map.repeat && m.map.repeat.x) { rx = m.map.repeat.x; ry = m.map.repeat.y; }
+  const maxA = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
+  for (const k of ['map', 'normalMap', 'roughnessMap']) { tex[k].repeat.set(rx, ry); tex[k].anisotropy = maxA; }
   m.map = tex.map;
   m.normalMap = tex.normalMap;
-  m.normalScale = new THREE.Vector2(0.75, 0.75);
+  m.normalScale = new THREE.Vector2(0.6, 0.6);
   m.roughnessMap = tex.roughnessMap;
   m.bumpMap = null;
   m.color.setHex(0xffffff);
   if (m.emissive) m.emissive.setHex(0x000000);
   m.emissiveIntensity = 0;
-  m.roughness = 1.0;      /* roughnessMap does the variation */
+  m.roughness = 1.0;
   m.metalness = 0.0;
-  m.envMapIntensity = 0.6;
+  m.envMapIntensity = 0.5;
   m.transparent = false; m.opacity = 1;
+  /* stop green ground z-fighting through the road */
+  m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
   m.needsUpdate = true;
+}
+
+/* ============================================================
+   KILL THE GREEN: darken the big ground/grass plane so it can
+   never bleed through the road, and sink it slightly.
+   Only targets large flat low meshes — lawns' grass blades stay.
+   ============================================================ */
+function deGreenGround(scene) {
+  const _bb = new THREE.Box3(); const _sz = new THREE.Vector3();
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || !m.color) return;
+    const c = m.color;
+    const greenish = c.g > c.r * 1.08 && c.g > c.b * 1.08;
+    if (!greenish) return;
+    try { _bb.setFromObject(o); } catch (e) { return; }
+    _bb.getSize(_sz);
+    const area = _sz.x * _sz.z;
+    if (area < 400 || _bb.min.y > 0.6) return; /* big + low only = ground */
+    m.color.setHex(0x24262b); /* dark neutral, GTA ground tone */
+    if (m.emissive) m.emissive.setHex(0x000000);
+    m.needsUpdate = true;
+    if (o.position.y > -0.05) o.position.y -= 0.06; /* sink to beat z-fight */
+  });
+}
+
+/* ============================================================
+   CLEAN ZEBRA CROSSWALK: swap in a crisp tiled zebra so the
+   stripes stop looking stretched / blurry.
+   ============================================================ */
+function makeZebraTile() {
+  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, S, S);                 /* transparent gap */
+  x.fillStyle = 'rgba(236,236,230,0.96)';  /* one white bar */
+  x.fillRect(0, S * 0.08, S, S * 0.42);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+function fixCrosswalks(scene, renderer) {
+  const zebra = makeZebraTile();
+  zebra.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  const seen = new Set();
+  scene.traverse((o) => {
+    if (!(o.isMesh || o.isInstancedMesh)) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || !m.map) return;
+    /* crosswalk signature from world.js: transparent + polygonOffset + no depthWrite */
+    if (m.transparent && m.polygonOffset && m.depthWrite === false && m.isMeshStandardMaterial) {
+      if (seen.has(m.uuid)) return; seen.add(m.uuid);
+      const z = zebra.clone();
+      z.repeat.set(1, 7);        /* 7 crisp bars across the crossing */
+      z.needsUpdate = true;
+      m.map = z;
+      m.color.setHex(0xffffff);
+      m.opacity = 0.92;
+      m.roughness = 0.95;
+      m.metalness = 0;
+      m.needsUpdate = true;
+    }
+  });
 }
 
 function makeCloudTex() {
@@ -293,8 +344,10 @@ export function applyPremiumGraphics({ scene, world, renderer, camera, composer,
     }
   }
 
-  /* ---------- GTA ROAD ---------- */
-  try { applyGTARoad(world, renderer); } catch (e) { console.warn('road upgrade skipped', e); }
+  /* ---------- ROAD + GREEN + ZEBRA FIXES ---------- */
+  try { applyGTARoad(world, renderer); } catch (e) { console.warn('road skip', e); }
+  try { deGreenGround(scene); } catch (e) { console.warn('green skip', e); }
+  try { fixCrosswalks(scene, renderer); } catch (e) { console.warn('zebra skip', e); }
 
   if (quality !== 'low') api.clouds = addClouds(scene, quality === 'high' ? 22 : 14);
 
