@@ -11,14 +11,12 @@
 <div id="app">
   <canvas id="scene"></canvas>
 
-  <!-- ===================== LOADING ===================== -->
   <div id="loading" class="loading">
     <div class="loading-logo">APEX<span>DRIVE</span></div>
     <div class="loading-bar"><i id="loadingFill"></i></div>
     <div class="loading-text" id="loadingText">Building the city…</div>
   </div>
 
-  <!-- ===================== MAIN MENU ===================== -->
   <div id="menu" class="overlay menu hidden">
     <div class="menu-grain"></div>
     <header class="menu-top">
@@ -72,11 +70,11 @@
             <div class="stat"><label>HANDLING <b id="statGrip">0</b></label><div class="bar"><i id="barGrip"></i></div></div>
             <div class="stat"><label>DRIFT <b id="statDrift">0</b></label><div class="bar"><i id="barDrift"></i></div></div>
           </div>
+          <p class="car-blurb" id="carBlurb"></p>
         </div>
       </div>
 
       <div class="dock-side">
-        <div class="car-blurb" id="carBlurb"></div>
         <div class="dock-setting">
           <span class="q-label">GRAPHICS</span>
           <div class="segmented" id="qualityBtns">
@@ -94,15 +92,13 @@
           </div>
         </div>
         <button id="startBtn" class="start-btn">
-          <span>START DRIVING</span>
-          <i>→</i>
+          <span>START DRIVING</span><i>→</i>
         </button>
         <div class="fineprint">WASD drive • SPACE handbrake • SHIFT nitro • C camera • T time • R reset</div>
       </div>
     </div>
   </div>
 
-  <!-- ===================== HUD ===================== -->
   <div id="hud" class="hud hidden">
     <div class="hud-tl">
       <div class="hud-brand">APEX<span>DRIVE</span></div>
@@ -123,8 +119,8 @@
         <div class="minimap-ring"></div>
       </div>
       <div class="hud-actions">
-        <button id="btnTime" title="Change time of day (T)">☀</button>
-        <button id="btnCam" title="Change camera (C)">◉</button>
+        <button id="btnTime" title="Time (T)">☀</button>
+        <button id="btnCam" title="Camera (C)">◉</button>
         <button id="btnMute" title="Mute (M)">♪</button>
         <button id="btnPause" title="Pause (Esc)">❚❚</button>
       </div>
@@ -139,14 +135,6 @@
         <div class="nitro-label"><span>NITRO</span><span id="nitroPct">100%</span></div>
         <div class="nitro-bar"><i id="nitroFill"></i></div>
       </div>
-      <div class="hud-keys">
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span>
-        <span><kbd>SPACE</kbd> drift</span>
-        <span><kbd>SHIFT</kbd> nitro</span>
-        <span><kbd>C</kbd> cam</span>
-        <span><kbd>R</kbd> reset</span>
-        <span><kbd>T</kbd> time</span>
-      </div>
     </div>
 
     <div class="hud-br">
@@ -154,15 +142,14 @@
         <svg viewBox="0 0 220 220">
           <defs>
             <linearGradient id="speedGrad" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0%" stop-color="#25f4d0" />
-              <stop offset="55%" stop-color="#ffd166" />
-              <stop offset="100%" stop-color="#ff2d6f" />
+              <stop offset="0%" stop-color="#25f4d0"/>
+              <stop offset="55%" stop-color="#ffd166"/>
+              <stop offset="100%" stop-color="#ff2d6f"/>
             </linearGradient>
-            <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           </defs>
-          <circle cx="110" cy="110" r="88" class="speedo-track" />
-          <circle cx="110" cy="110" r="88" class="speedo-arc" id="speedArc" transform="rotate(135 110 110)" />
-          <circle cx="110" cy="110" r="70" class="speedo-inner" />
+          <circle cx="110" cy="110" r="88" class="speedo-track"/>
+          <circle cx="110" cy="110" r="88" class="speedo-arc" id="speedArc" transform="rotate(135 110 110)"/>
+          <circle cx="110" cy="110" r="70" class="speedo-inner"/>
         </svg>
         <div class="speedo-center">
           <div class="speedo-value" id="speedValue">0</div>
@@ -178,12 +165,8 @@
 
     <div class="touch-controls" id="touchControls">
       <div class="touch-cluster touch-steer">
-        <button data-key="left" class="tbtn steer" aria-label="Steer left">◀</button>
-        <button data-key="right" class="tbtn steer" aria-label="Steer right">▶</button>
-        <div class="steer-wheel" id="steerWheel" aria-label="Steering wheel">
-          <div class="wheel-ring"><i class="wheel-mark"></i></div>
-          <span>STEER</span>
-        </div>
+        <button data-key="left" class="tbtn steer">◀</button>
+        <button data-key="right" class="tbtn steer">▶</button>
       </div>
       <div class="touch-cluster touch-pedals">
         <button data-key="brake" class="tbtn pedal brake">▼<small>BRAKE</small></button>
@@ -192,9 +175,8 @@
       <div class="touch-cluster touch-extras">
         <button data-key="nitro" class="tbtn nitro">N₂O</button>
         <button data-key="hand" class="tbtn hand">DRIFT</button>
-        <button data-action="camera" class="tbtn small-act" aria-label="Change camera">CAM</button>
-        <button data-action="reset" class="tbtn small-act" aria-label="Respawn">RST</button>
-        <button data-action="steermode" class="tbtn small-act wheel-toggle" id="steerModeBtn">WHEEL</button>
+        <button data-action="camera" class="tbtn small-act">CAM</button>
+        <button data-action="reset" class="tbtn small-act">RST</button>
       </div>
     </div>
 
@@ -208,7 +190,6 @@
     </div>
   </div>
 
-  <!-- ===================== PAUSE ===================== -->
   <div id="pause" class="overlay pause hidden">
     <div class="pause-card">
       <div class="pause-kicker">GAME PAUSED</div>
@@ -223,26 +204,27 @@
         <button id="restartBtn" class="ghost-btn">RESPAWN</button>
         <button id="menuBtn" class="ghost-btn">GARAGE / MENU</button>
       </div>
-      <div class="fineprint">Esc se resume • Settings menu me graphics change kar sakte ho</div>
     </div>
   </div>
 
   <div id="webglError" class="overlay hidden">
     <div class="pause-card">
       <h2>WebGL Not Available</h2>
-      <p class="hero-desc">Yeh game chalane ke liye browser me hardware acceleration / WebGL 2 chahiye.
-      Chrome ya Edge ka latest version try karo.</p>
+      <p>Chrome ya Edge ka latest version try karo aur hardware acceleration on rakhna.</p>
     </div>
   </div>
 </div>
+
 <script type="importmap">
 {
   "imports": {
-    "three": "./vendor/three.module.js",
-    "three/addons/": "./vendor/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
 }
 </script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
+     
+      
